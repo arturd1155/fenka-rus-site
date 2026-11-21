@@ -111,11 +111,11 @@ test('application projects render one background-sending form without mailto CTA
   }
 });
 
-test('multi-action forms offer editable intent options while single-action forms keep intent hidden',()=>{
+test('project forms expose only approved intents',()=>{
   const care=read('zabota-o-svoih');
-  assert.match(care,/<select[^>]*name="interest"[^>]*required/);
-  assert.match(care,/<option value="Узнать о программе">Узнать о программе<\/option>/);
-  assert.match(care,/<option value="Подать заявку">Подать заявку<\/option>/);
+  assert.match(care,/<input type="hidden" name="interest"[^>]*value="Узнать о программе">/);
+  assert.doesNotMatch(care,/<select[^>]*name="interest"/);
+  assert.doesNotMatch(care,/Подать заявку/);
 
   const horizons=read('shkola-liderov-fenka');
   assert.match(horizons,/<select[^>]*name="interest"[^>]*required/);
