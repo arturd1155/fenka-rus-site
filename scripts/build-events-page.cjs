@@ -5,6 +5,7 @@ const {buildEventsMain,renderHomepageEvents}=require('../site/events-content.cjs
 const root=path.resolve(__dirname,'..');
 const dist=path.join(root,'dist');
 const eventAssets=[
+  'virtualnaya-ekskursiya-2026-12-21.jpg',
   'novye-gorizonty-2026.jpg',
   'edinstvo-narodov-2026.jpg',
   'shenkman-posledniy-polet.webp',

@@ -115,7 +115,8 @@ test('publishes all supplied posters in full without replacing the remaining pos
     assert.ok(fs.existsSync(`dist${src}`),`${src} is copied to the published site`);
   }
   assert.equal((html.match(/class="event-card__poster-image"/g)||[]).length,7);
-  assert.ok(fs.existsSync('dist/news-images/2026/7161f8310b3949deb6d3.webp'));
+  assert.deepEqual(fs.readFileSync('dist/assets/events/virtualnaya-ekskursiya-2026-12-21.jpg'),
+    fs.readFileSync('site-assets/events/virtualnaya-ekskursiya-2026-12-21.jpg'));
   assert.equal((html.match(/Афиша будет добавлена/g)||[]).length,0);
   const css=fs.readFileSync('dist/shared/events.css','utf8');
   assert.match(css,/\.event-card__poster-image\s*\{[^}]*object-fit:\s*contain/s);

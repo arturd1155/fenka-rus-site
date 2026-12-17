@@ -34,6 +34,14 @@ test('the virtual tour is archived without a registration button after its date'
   assert.ok(renderHomepageEvents(asOf).includes('/events/#archive'));
 });
 
+test('the virtual tour uses the supplied landscape poster in the events listing',()=>{
+  const listing=buildEventsMain('2026-12-17');
+  const tour=listing.match(/<article\b[^>]*data-event-slug="virtualnaya-ekskursiya-evrejskaya-moskva"[^]*?<\/article>/)?.[0];
+  assert.ok(tour,'The tour has a card in the events listing');
+  assert.match(tour,/<img class="event-card__poster-image" src="\/assets\/events\/virtualnaya-ekskursiya-2026-12-21\.jpg"[^>]+width="1672" height="941"/);
+  assert.match(tour,/href="https:\/\/oo-fenka\.timepad\.ru\/event\/4363169\/"/);
+});
+
 test('a multi-day event remains upcoming through its last day',()=>{
   const listing=buildEventsMain('2026-11-24');
   const archiveStart=listing.indexOf('Архив 2026');
