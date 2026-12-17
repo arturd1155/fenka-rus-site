@@ -80,8 +80,7 @@ test('regions tabs switch between district map and complete region list',()=>{
   assert.match(html,/viewButtons\.forEach/);
 });
 
-test('regional chair portraits are published and used in cards and the detail dialog',()=>{
-  const regions=fs.readFileSync('dist/regions/index.html','utf8');
+function runRegionDirectory(regions){
   const script=[...regions.matchAll(/<script>([\s\S]*?)<\/script>/g)]
     .find(([,content])=>content.includes('const districts='))?.[1];
   assert.ok(script,'the published page includes the region directory script');
@@ -89,7 +88,8 @@ test('regional chair portraits are published and used in cards and the detail di
   const element=selector=>{
     if(!nodes.has(selector))nodes.set(selector,{
       classList:{toggle(){}},
-      addEventListener(){},
+      listeners:new Map(),
+      addEventListener(type,listener){this.listeners.set(type,listener);},
       querySelector:element,
       querySelectorAll:()=>[],
       showModal(){this.open=true;}
@@ -98,6 +98,12 @@ test('regional chair portraits are published and used in cards and the detail di
   };
   const context=vm.createContext({document:{querySelector:element,querySelectorAll:()=>[]}});
   vm.runInContext(script,context,{timeout:1000});
+  return {context,element};
+}
+
+test('regional chair portraits are published and used in cards and the detail dialog',()=>{
+  const regions=fs.readFileSync('dist/regions/index.html','utf8');
+  const {context,element}=runRegionDirectory(regions);
   const portraits={
     'vladimir-savelyeva.png':'Владимирская область',
     'voronezh-konishchev.png':'Воронежская область',
@@ -167,6 +173,27 @@ test('regional chair portraits are published and used in cards and the detail di
   checkPortrait(element('#detailLeaderPhoto').innerHTML,'large');
   assert.match(regions,/id="detailLeaderPhoto"/);
   assert.match(regions,/@media\(max-width:600px\)[\s\S]*\.leadership-preview\{grid-template-columns:1fr/);
+});
+
+test('the full cards for Mariupol and Donetsk open their own details in both region views',()=>{
+  const regions=fs.readFileSync('dist/regions/index.html','utf8');
+  const {context,element}=runRegionDirectory(regions);
+  const cards=element('#cards');
+  for(const view of ['showAllRegions()',"activeDistrict=districts.findIndex(d=>d.name==='Южный федеральный округ');render()"]){
+    vm.runInContext(view,context,{timeout:1000});
+    for(const [name,leader,portrait] of [
+      ['город Мариуполь','Головин Юрий Всеволодович','no-photo.jpg'],
+      ['город Донецк','Карнаух Дмитрий Викторович','donetsk-karnaukh.jpg']
+    ]){
+      const card=[...cards.innerHTML.matchAll(/<article\b[^>]*><strong>([^<]+)<\/strong>[\s\S]*?data-detail="([^"]*)"[^>]*>Полная карточка[\s\S]*?<\/article>/g)]
+        .find(([,title])=>title===name);
+      assert.ok(card,`Missing full-card button for ${name}`);
+      cards.listeners.get('click')({target:{closest:()=>({dataset:{detail:card[2]}})}});
+      assert.equal(element('#detailTitle').textContent,name);
+      assert.ok(element('#detailLeader').innerHTML.includes(leader));
+      assert.ok(element('#detailLeaderPhoto').innerHTML.includes('/'+portrait+'"'));
+    }
+  }
 });
 
 test('regional directory applies approved removals, leaders and council portraits',()=>{
