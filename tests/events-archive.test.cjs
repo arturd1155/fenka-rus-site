@@ -11,6 +11,26 @@ test('December listings keep the November events in the archive and off the home
     assert.ok(archive.includes(`id="event-${slug}"`),`${slug} remains accessible in the archive`);
     assert.ok(!renderHomepageEvents(asOf).includes(slug),`${slug} is no longer upcoming`);
   }
+});
+
+test('the virtual Jewish Moscow tour offers direct Timepad registration on the homepage and in the events listing',()=>{
+  const asOf='2026-12-17';
+  const url='https://oo-fenka.timepad.ru/event/4363169/';
+  const listing=buildEventsMain(asOf).split('id="archive"')[0];
+  const home=renderHomepageEvents(asOf);
+  for(const [name,html] of [['events',listing],['homepage',home]]){
+    assert.ok(html.includes('Виртуальная экскурсия по еврейской Москве'),name+' shows the tour');
+    assert.ok(html.includes('datetime="2026-12-21T14:00+03:00"'),name+' gives the Moscow start time');
+    assert.ok(html.includes('href="'+url+'"'),name+' links to Timepad');
+    assert.ok(html.includes('Записаться'),name+' shows a named registration action');
+  }
+});
+
+test('the virtual tour is archived without a registration button after its date',()=>{
+  const asOf='2026-12-22';
+  const archive=buildEventsMain(asOf).split('id="archive"')[1];
+  assert.ok(archive.includes('id="event-virtualnaya-ekskursiya-evrejskaya-moskva"'));
+  assert.ok(!archive.includes('https://oo-fenka.timepad.ru/event/4363169/'));
   assert.ok(renderHomepageEvents(asOf).includes('/events/#archive'));
 });
 

@@ -23,7 +23,6 @@ test('keeps the approved hero untouched while installing the reference section o
       cursor=next;
     }
     for(const title of ['Код наследия','Культурный отдел ФЕНКА','Новые горизонты','Фестиваль еврейской музыки в Казани'])assert.match(html,new RegExp(title));
-    assert.ok(html.includes('href="/events/#archive"'));
     for(const cover of ['kod-naslediya.jpg','kulturnyj-otdel.jpg','shkola-liderov-fenka.jpg','festival-evrejskoj-muzyki.jpg'])assert.match(html,new RegExp(`<img[^>]+${cover}`));
   }
 });
@@ -64,7 +63,7 @@ test('builds the four-project mosaic without dropping existing initiatives',()=>
   assert.match(styles,/\.project-mosaic__culture-card \.project-mosaic__media img\{[^}]*width:100%[^}]*object-fit:cover/);
 });
 
-test('builds the combined homepage feed with an archive link and current news',()=>{
+test('builds the combined homepage feed without showing archived events as upcoming',()=>{
   const html=read('index.html');
   const styles=readStyles();
   const feed=html.match(/<div class="home-feed">[\s\S]*?<\/div>\s*<section class="section home-join/)?.[0]||'';
@@ -73,6 +72,8 @@ test('builds the combined homepage feed with an archive link and current news',(
   assert.ok(feed.includes('href="/events/#archive"'));
   assert.ok(!feed.includes('event-novye-gorizonty-2026'));
   assert.ok(!feed.includes('event-edinstvo-narodov-v-sile-dialoga'));
+  const builtFeed=read('dist/index.html').match(/<section class="home-feed__events"[\s\S]*?<\/section>/)?.[0]||'';
+  assert.ok(builtFeed.includes('/events/#archive')||builtFeed.includes('https://oo-fenka.timepad.ru/event/4363169/'));
   assert.equal((feed.match(/class="home-news-entry(?: |")/g)||[]).length,4);
   assert.equal((feed.match(/<img class="home-news-entry__image"/g)||[]).length,4);
   assert.doesNotMatch(feed,/href="\/news\/" aria-label="Читать новость/);
@@ -121,9 +122,9 @@ test('news image build removes stale generated assets before copying',()=>{
   assert.match(hook,/fs\.cpSync\(assets,target,\{recursive:true\}\)/);
 });
 
-test('cache-busts the corrected reference layout for immediate visibility',()=>{
+test('cache-busts the updated homepage registration styles',()=>{
   for(const file of ['index.html','dist/index.html']){
-    assert.match(read(file),/homepage-reference\.css\?v=20261116-culture1/);
+    assert.match(read(file),/homepage-reference\.css\?v=20261217-tour/);
   }
 });
 

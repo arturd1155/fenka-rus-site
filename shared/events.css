@@ -85,6 +85,7 @@
 .page-events .events-program{padding:64px 0 112px}
 
 .page-events .events-year+.events-year{margin-top:96px}
+.page-events .events-year+#archive{margin-top:clamp(48px,7vw,96px)}
 
 .page-events .events-year__header{
   display:flex;
@@ -332,6 +333,14 @@
 
 .page-events .event-card__facts li{position:relative;padding-inline-start:13px}
 .page-events .event-card__facts li::before{content:"";position:absolute;inset:7px auto auto 0;width:4px;height:4px;border-radius:50%;background:var(--events-red)}
+
+.page-events .event-card__registration{
+  display:inline-flex;align-self:flex-start;align-items:center;gap:12px;
+  min-height:44px;margin-top:20px;padding:10px 16px;border-radius:4px;
+  background:var(--events-navy);color:#fff;text-decoration:none;font-size:14px;font-weight:700;
+}
+.page-events .event-card__registration:hover{background:#a32b3b}
+.page-events .event-card__registration:focus-visible{outline:3px solid var(--events-blue);outline-offset:4px}
 
 .page-events .event-card__details{
   margin-top:auto;

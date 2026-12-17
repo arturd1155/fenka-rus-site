@@ -1,5 +1,26 @@
 const events=[
   {
+    slug:'virtualnaya-ekskursiya-evrejskaya-moskva',
+    year:'2026',
+    category:'Виртуальная экскурсия',
+    title:'Виртуальная экскурсия по еврейской Москве',
+    poster:{
+      src:'/news-images/2026/7161f8310b3949deb6d3.webp',
+      width:1200,
+      height:900,
+      alt:'Иллюстрация к экскурсии по еврейской Москве'
+    },
+    lead:'Аккредитованный гид расскажет об истории еврейской Москвы и малоизвестных местах столицы.',
+    schedules:[{
+      date:'2026-12-21',dateLabel:'21 декабря 2026',startTime:'14:00',
+      startLabel:'Начало экскурсии',utcOffset:'+03:00'
+    }],
+    location:'Дом народов России',
+    address:'Москва',
+    registrationUrl:'https://oo-fenka.timepad.ru/event/4363169/',
+    details:['Регистрация обязательна, количество мест ограничено.']
+  },
+  {
     slug:'novye-gorizonty-2026',
     year:'2026',
     category:'Образовательная программа ФЕНКА',
@@ -141,7 +162,7 @@ function renderSchedule(schedule){
     <div class="event-schedule__date">${dateMarkup}${schedule.period?`<span>${escapeHtml(schedule.period)}</span>`:''}</div>
     <div class="event-schedule__times">
       ${schedule.guestTime?`<span><small>Сбор гостей</small><time datetime="${schedule.date}T${schedule.guestTime}">${schedule.guestTime}</time></span>`:''}
-      ${schedule.startTime?`<span><small>Начало показа</small><time datetime="${schedule.date}T${schedule.startTime}">${schedule.startTime}</time></span>`:''}
+      ${schedule.startTime?`<span><small>${escapeHtml(schedule.startLabel||'Начало показа')}</small><time datetime="${schedule.date}T${schedule.startTime}${schedule.utcOffset||''}">${schedule.startTime}</time></span>`:''}
     </div>
   </div>`;
 }
@@ -158,7 +179,11 @@ function renderPoster(event){
     </div>`;
 }
 
-function renderEvent(event){
+function renderRegistration(event,className){
+  return `<a class="${className}" href="${escapeHtml(event.registrationUrl)}">Записаться <span aria-hidden="true">→</span></a>`;
+}
+
+function renderEvent(event,showRegistration){
   return `<article class="event-card" data-event-slug="${event.slug}" aria-labelledby="event-${event.slug}">
     ${renderPoster(event)}
     <div class="event-card__body">
@@ -171,6 +196,7 @@ function renderEvent(event){
         <p><strong>${escapeHtml(event.location)}</strong>${event.address?`<small>${escapeHtml(event.address)}</small>`:''}</p>
       </div>
       ${event.facts?.length?`<ul class="event-card__facts">${event.facts.map(fact=>`<li>${escapeHtml(fact)}</li>`).join('')}</ul>`:''}
+      ${showRegistration&&event.registrationUrl?renderRegistration(event,'event-card__registration'):''}
       <details class="event-card__details">
         <summary>Подробнее <span aria-hidden="true">＋</span></summary>
         <div>${event.details.map(paragraph=>`<p>${escapeHtml(paragraph)}</p>`).join('')}</div>
@@ -189,7 +215,7 @@ const upcomingEvents=asOf=>events.filter(event=>lastDate(event)>=asOf)
 function renderYear(id,title,items,year=''){
   return `<section class="events-year" aria-labelledby="events-${id}">
     <header class="events-year__header">${year?`<p>${year}</p>`:''}<h2 id="events-${id}">${title}</h2></header>
-    <div class="events-list">${items.map(renderEvent).join('')}</div>
+    <div class="events-list">${items.map(event=>renderEvent(event,id==='upcoming')).join('')}</div>
   </section>`;
 }
 
@@ -197,9 +223,13 @@ function renderHomepageEvents(asOf=calendarDate()){
   const items=upcomingEvents(asOf).slice(0,2);
   if(!items.length)return '<p>Новых анонсов пока нет. <a class="text-link dark" href="/events/#archive">Архив мероприятий <span aria-hidden="true">→</span></a></p>';
   return items.map(event=>{
-    const {date,dateEnd,dateLabel}=event.schedules.find(schedule=>(schedule.dateEnd||schedule.date)>=asOf);
+    const {date,dateEnd,dateLabel,startTime,utcOffset}=event.schedules.find(schedule=>(schedule.dateEnd||schedule.date)>=asOf);
     const [day,...rest]=dateLabel.split(' ');
-    return `<article class="home-event-row"><time${dateEnd?' class="home-event-row__date-range"':''} datetime="${date}"${dateEnd?` data-end="${dateEnd}"`:''}><b>${escapeHtml(day)}</b><span>${rest.map(escapeHtml).join('<br>')}</span></time><div><p>${escapeHtml(event.location)} · ${escapeHtml(event.category)}</p><h3>${escapeHtml(event.title)}</h3></div><a href="/events/#event-${event.slug}" aria-label="Подробнее: ${escapeHtml(event.title)}"><span class="sr-only">Подробнее</span><span aria-hidden="true">→</span></a></article>`;
+    const start=startTime?`${startTime} · `:'';
+    const datetime=startTime?`${date}T${startTime}${utcOffset||''}`:date;
+    const description=event.registrationUrl?`${start}${event.location}`:`${event.location} · ${event.category}`;
+    const action=event.registrationUrl?renderRegistration(event,'home-event-row__registration'):`<a href="/events/#event-${event.slug}" aria-label="Подробнее: ${escapeHtml(event.title)}"><span class="sr-only">Подробнее</span><span aria-hidden="true">→</span></a>`;
+    return `<article class="home-event-row${event.registrationUrl?' home-event-row--registration':''}"><time${dateEnd?' class="home-event-row__date-range"':''} datetime="${datetime}"${dateEnd?` data-end="${dateEnd}"`:''}><b>${escapeHtml(day)}</b><span>${rest.map(escapeHtml).join('<br>')}</span></time><div><p>${escapeHtml(description)}</p><h3>${escapeHtml(event.title)}</h3></div>${action}</article>`;
   }).join('\n');
 }
 

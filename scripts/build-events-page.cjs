@@ -17,7 +17,7 @@ function buildEventsPage(){
   const pagePath=path.join(dist,'events','index.html');
   let html=fs.readFileSync(pagePath,'utf8');
   html=html
-    .replace('<link rel="stylesheet" href="/shared/site-shell.css">','<link rel="stylesheet" href="/shared/site-shell.css"><link rel="stylesheet" href="/shared/events.css">')
+    .replace('<link rel="stylesheet" href="/shared/site-shell.css">','<link rel="stylesheet" href="/shared/site-shell.css"><link rel="stylesheet" href="/shared/events.css?v=20261217-tour">')
     .replace(/<main id="main">[\s\S]*?<\/main>/,buildEventsMain());
   html=html.replace(/[ \t]+$/gm,'');
   fs.writeFileSync(pagePath,html);
