@@ -2,6 +2,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const crypto=require('node:crypto');
+const vm=require('node:vm');
 const {execFileSync}=require('node:child_process');
 
 const routes=['regions','leadership','documents','reports','about','projects','youth','events','media','news','support','contacts','privacy'];
@@ -81,6 +82,22 @@ test('regions tabs switch between district map and complete region list',()=>{
 
 test('regional chair portraits are published and used in cards and the detail dialog',()=>{
   const regions=fs.readFileSync('dist/regions/index.html','utf8');
+  const script=[...regions.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+    .find(([,content])=>content.includes('const districts='))?.[1];
+  assert.ok(script,'the published page includes the region directory script');
+  const nodes=new Map();
+  const element=selector=>{
+    if(!nodes.has(selector))nodes.set(selector,{
+      classList:{toggle(){}},
+      addEventListener(){},
+      querySelector:element,
+      querySelectorAll:()=>[],
+      showModal(){this.open=true;}
+    });
+    return nodes.get(selector);
+  };
+  const context=vm.createContext({document:{querySelector:element,querySelectorAll:()=>[]}});
+  vm.runInContext(script,context,{timeout:1000});
   const portraits={
     'vladimir-savelyeva.png':'Владимирская область',
     'voronezh-konishchev.png':'Воронежская область',
@@ -123,11 +140,33 @@ test('regional chair portraits are published and used in cards and the detail di
     assert.equal(fs.existsSync(`dist/region-leaders/optimized/${optimized}`),true,`${optimized} was not published`);
     assert.match(regions,new RegExp(`"${name.replace(/[.*+?^${}()|[\\]\\]/g,'\\$&')}":"${optimized}"`));
   }
-  assert.match(regions,/class="region-leader-photo region-leader-photo--'\+size\+relaxed\+'"/);
-  assert.match(regions,/loading="lazy" decoding="async" width="720" height="900"/);
+  vm.runInContext("showAllRegions('Владимирская область');",context,{timeout:1000});
+  const list=element('#cards').innerHTML;
+  assert.ok(list.includes('Владимирская область'));
+  const expectedPhoto='/region-leaders/optimized/vladimir-savelyeva.jpg';
+  const checkPortrait=(markup,size)=>{
+    const img=markup.match(/<img\b[^>]*>/)?.[0]||'';
+    const attributes=Object.fromEntries([...img.matchAll(/([\w-]+)="([^"]*)"/g)].map(([,name,value])=>[name,value]));
+    assert.equal(attributes.src,expectedPhoto);
+    assert.ok(attributes.class.split(/\s+/).includes('region-leader-photo--'+size));
+    assert.ok(!attributes.class.split(/\s+/).includes('region-leader-photo--placeholder'));
+    assert.match(attributes.alt,/Савельева/);
+    assert.equal(attributes.loading,'lazy');
+    assert.equal(attributes.decoding,'async');
+    assert.equal(attributes.width,'720');
+    assert.equal(attributes.height,'900');
+  };
+  checkPortrait(list,'small');
+  vm.runInContext(`
+    const matchDistrict=districts.find(d=>d.regions.some(r=>r.name==='Владимирская область'));
+    openRegionDetail(matchDistrict.regions.find(r=>r.name==='Владимирская область'),matchDistrict.name);
+  `,context,{timeout:1000});
+  assert.equal(element('#detailDialog').open,true);
+  assert.equal(element('#detailTitle').textContent,'Владимирская область');
+  assert.equal(element('#detailLeaderPhoto').hidden,false);
+  checkPortrait(element('#detailLeaderPhoto').innerHTML,'large');
   assert.match(regions,/id="detailLeaderPhoto"/);
   assert.match(regions,/@media\(max-width:600px\)[\s\S]*\.leadership-preview\{grid-template-columns:1fr/);
-  assert.match(regions,/function leadershipCompact\(r\)[\s\S]*?portrait\(r,'small'\)/);
 });
 
 test('regional directory applies approved removals, leaders and council portraits',()=>{
@@ -576,7 +615,7 @@ test('publishes all eight projects from the approved project brief in the flagsh
     ['shalom-rossiya','Открывай историю. Находи пары. Сохраняй память.','Можно ли познакомиться с историей целого народа, просто играя?','Получить игру'],
     ['sinagogi-mira','У каждого здания — своя история. У каждой истории — своя душа.','Меняются города и поколения, но архитектура продолжает хранить удивительные истории.','Исследовать синагоги мира'],
     ['onko-stop','Поддерживаем науку. Даём открытиям шанс.','Научное открытие может изменить тысячи жизней. Но сначала кто-то должен дать ему шанс.','Узнать о программе'],
-    ['zabota-o-svoih','Мы рядом с теми, кто всегда рядом с другими.','Те, кто каждый день заботится о других, тоже нуждаются в заботе.','Подать заявку'],
+    ['zabota-o-svoih','Мы рядом с теми, кто всегда рядом с другими.','ФЕНКА реализует программу поддержки и оздоровления председателей региональных еврейских национально-культурных автономий.','Узнать о программе'],
     ['fishki-ot-ilezera-i-mishki','Готовим вместе. Сохраняем традиции. Становимся ближе.','У каждой семьи есть особенные рецепты. Но самый главный — когда все собираются вместе.','Посмотреть рецепты'],
     ['festival-evrejskoj-muzyki','Разные культуры. Разные поколения. Одна музыка, которая объединяет.','У музыки нет национальности. Но у каждого народа есть мелодии, в которых живёт его история.','О фестивале'],
     ['pamyat-i-budushhee','Помним прошлое. Сохраняем будущее.','Мы не можем изменить прошлое. Но можем сделать всё, чтобы его трагедии не повторились.','Стать участником']
@@ -595,6 +634,8 @@ test('publishes the approved care and Jewish Moscow tour programs with supplied 
   const care=fs.readFileSync('dist/projects/zabota-o-svoih/index.html','utf8');
   const tours=fs.readFileSync('dist/projects/tsikl-ekskursij-evrejskaya-moskva/index.html','utf8');
   for(const text of ['председателей региональных еврейских национально-культурных автономий','один раз в год пройти санаторно-курортное оздоровление','Забота о тех, кто заботится о других'])assert.match(care,new RegExp(text));
+  assert.match(care,/<a href="#project-application"[^>]*><strong>Узнать о программе<\/strong>/);
+  assert.doesNotMatch(care,/Подать заявку/);
   for(const text of ['Цикл экскурсий «Еврейская Москва»','История, которая оживает на улицах города','архитектурными памятниками, историческими кварталами','история живёт, пока мы её помним'])assert.match(tours,new RegExp(text));
   for(const slug of ['zabota-o-svoih','tsikl-ekskursij-evrejskaya-moskva']){
     const cover=`/assets/projects/${slug}.jpg`;
