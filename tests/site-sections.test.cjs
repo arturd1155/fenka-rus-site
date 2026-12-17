@@ -373,13 +373,9 @@ test('approved landscape portraits fill their white 4:5 frames at a readable sca
 test('keeps financial reports inside documents and redirects the legacy route',()=>{
   const documents=fs.readFileSync('dist/documents/index.html','utf8');
   const reports=fs.readFileSync('dist/reports/index.html','utf8');
-  assert.match(documents,/Ustav-ot-29\.01\.2023g\.\.pdf/);
-  assert.match(documents,/RegistracijaRENKA\.rar/);
-  assert.match(documents,/fz-o-naccult-avtonomii\.rtf/);
   assert.doesNotMatch(documents,/Источник: старый сайт ФЕНКА/);
   assert.match(documents,/id="financial-reports"/);
   assert.match(documents,/Финансовая отчётность/);
-  for(const id of ['ZABS_y82JjFctw','bbUazqvc18eTxg','FmTywswvMQrgxQ']) assert.match(documents,new RegExp(id));
   for(const year of ['2022','2021','2020']) assert.match(documents,new RegExp(`Финансовый отчёт ОО «ФЕНКА» за ${year} год`));
   assert.match(reports,/url=\/documents\/#financial-reports/);
   assert.doesNotMatch(reports,/class="reports-grid"/);
@@ -387,6 +383,25 @@ test('keeps financial reports inside documents and redirects the legacy route',(
     const page=fs.readFileSync(`dist/${file}`,'utf8');
     assert.ok(!/href="\/reports\/"/.test(page),`${file} has no separate reports navigation link`);
   }
+});
+test('only the three available PDFs are downloads and other document links are retained',()=>{
+  const documents=fs.readFileSync('dist/documents/index.html','utf8');
+  const cards=[...documents.matchAll(/<a class="(?:document-row|report-card)"([^>]*)>(.*?)<\/a>/gs)];
+  assert.equal(cards.length,22,'Keep all other document and report links');
+  const downloads=cards.filter(([,attributes])=>/\sdownload(?:\s|$)/.test(attributes));
+  const filenames=downloads.map(([,attributes,body])=>{
+    const url=attributes.match(/href="\/documents\/files\/([a-z0-9._-]+)"/i);
+    assert.ok(url,`Expected a local download, got: ${attributes}`);
+    assert.match(attributes,/\sdownload(?:\s|$)/);
+    assert.doesNotMatch(attributes,/\btarget=/);
+    assert.match(body,/Скачать/);
+    assert.ok(fs.statSync(`dist/documents/files/${url[1]}`).size>0);
+    assert.deepEqual(fs.readFileSync(`dist/documents/files/${url[1]}`),fs.readFileSync(`site-assets/documents/${url[1]}`));
+    return url[1];
+  });
+  assert.deepEqual(filenames.sort(),['financial-report-2020.pdf','financial-report-2021.pdf','ustav-fenka-2023.pdf']);
+  assert.equal(cards.filter(([,a])=>a.includes('href="https://fenka.online/wp-content/uploads/2018/06/')).length,18);
+  assert.ok(cards.some(([,a,body])=>a.includes('href="https://disk.yandex.ru/i/ZABS_y82JjFctw"')&&body.includes('за 2022 год')&&body.includes('Открыть отчёт')));
 });
 test('migrates the approved personal data consent without legacy placeholders',()=>{
   const privacy=fs.readFileSync('dist/privacy/index.html','utf8');
