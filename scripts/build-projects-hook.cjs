@@ -2,6 +2,7 @@ const fs=require('fs');
 const path=require('path');
 const projects=require('../site/projects-data.cjs');
 const flagshipProjects=require('../site/flagship-projects.cjs');
+const {events}=require('../site/events-content.cjs');
 
 const root=path.resolve(__dirname,'..');
 const dist=path.join(root,'dist');
@@ -26,6 +27,18 @@ function renderAction(action){
 function renderActions(actions){
   if(!actions||actions.length===0)return '';
   return `<nav class="heritage-action-grid" aria-label="Действия проекта">${actions.map(renderAction).join('')}</nav>`;
+}
+
+function renderProjectExcursion(slug){
+  if(slug!=='tsikl-ekskursij-evrejskaya-moskva')return '';
+  const event=events.find(({slug})=>slug==='virtualnaya-ekskursiya-evrejskaya-moskva');
+  const {date,dateLabel,startTime,utcOffset}=event.schedules[0];
+  const today=new Intl.DateTimeFormat('sv-SE',{
+    timeZone:'Europe/Moscow',year:'numeric',month:'2-digit',day:'2-digit'
+  }).format(new Date());
+  const upcoming=date>=today;
+  const label=upcoming?'Ближайшая экскурсия':'Прошедшая экскурсия';
+  return `<section class="heritage-support project-excursion" aria-label="${label}"><div><span>${label}</span><h2>${esc(event.title)}</h2><p><time datetime="${date}T${startTime}${utcOffset}">${esc(dateLabel)} в ${startTime} МСК</time> · ${esc(event.location)}</p></div>${upcoming?`<a href="${esc(event.registrationUrl)}"><strong>Записаться</strong> <span aria-hidden="true">↗</span></a>`:''}</section>`;
 }
 
 function renderProjectForm(project){
@@ -54,7 +67,7 @@ process.nextTick(()=>{
   const header=base.match(/<header class="global-header">[\s\S]*?<\/header>/)?.[0];
   const footer=base.match(/<footer class="global-footer">[\s\S]*?<\/footer>/)?.[0];
   if(!header||!footer)throw new Error('Projects hook could not read shared site shell');
-  const head=title=>'<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+' — ФЕНКА</title><link rel="stylesheet" href="/shared/site-shell.css"><link rel="stylesheet" href="/shared/projects.css"><link rel="stylesheet" href="/shared/heritage-project.css"></head><body>';
+  const head=(title,excursion=false)=>'<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+' — ФЕНКА</title><link rel="stylesheet" href="/shared/site-shell.css"><link rel="stylesheet" href="/shared/projects.css"><link rel="stylesheet" href="/shared/heritage-project.css'+(excursion?'?v=20261217-excursion':'')+'"></head><body>';
   const cards=projects.map(project=>{
     const showcase=flagshipProjects[project.slug];
     const featured=project.featured||showcase;
@@ -80,8 +93,9 @@ process.nextTick(()=>{
     const showcaseActions=showcase?renderActions(showcase.actions):'';
     const showcaseSupport=showcase?'<section class="heritage-support" aria-labelledby="project-support-title"><div><span>ПОДДЕРЖАТЬ ПРОЕКТ</span><h2 id="project-support-title">'+esc(showcase.supportTitle||'Помогите проекту развиваться')+'</h2><p>'+esc(showcase.support)+'</p></div><a class="project-support" href="/support/">Поддержать проект <span aria-hidden="true">→</span></a></section>':'';
     const showcaseBody=showcase?(showcase.body||[showcase.description]).filter(Boolean).map(paragraph=>'<p>'+esc(paragraph)+'</p>').join(''):'';
-    const showcasePage=showcase?'<main class="heritage-project"><section class="heritage-banner"><div class="section-shell"><p class="breadcrumbs"><a href="/">Главная</a> — <a href="/projects/">Проекты</a></p><h1 class="heritage-title-sr">'+esc(showcase.title)+' — '+esc(showcase.slogan)+'</h1><figure class="project-detail__cover"><img src="/assets/projects/'+coverFile(project)+'" alt="'+esc(showcase.title)+'" width="1672" height="939" decoding="async"></figure>'+showcaseActions+'</div></section><section class="heritage-story"><div class="section-shell"><header><span>О ПРОЕКТЕ</span><h2>'+esc(showcase.slogan)+'</h2></header><article><div class="heritage-story__lead"><p>'+esc(showcase.intro)+'</p></div><div class="heritage-story__columns">'+showcaseBody+'<p><strong>'+esc(showcase.accent)+'</strong></p></div></article>'+projectForm+showcaseSupport+'</div></section></main>':'';
-    const detail=head(showcase?.title||project.title)+header+(heritage?special:(showcase?showcasePage:standard))+footer+pageEnd(hasProjectForm);
+    const projectExcursion=renderProjectExcursion(project.slug);
+    const showcasePage=showcase?'<main class="heritage-project"><section class="heritage-banner"><div class="section-shell"><p class="breadcrumbs"><a href="/">Главная</a> — <a href="/projects/">Проекты</a></p><h1 class="heritage-title-sr">'+esc(showcase.title)+' — '+esc(showcase.slogan)+'</h1><figure class="project-detail__cover"><img src="/assets/projects/'+coverFile(project)+'" alt="'+esc(showcase.title)+'" width="1672" height="939" decoding="async"></figure>'+showcaseActions+projectExcursion+'</div></section><section class="heritage-story"><div class="section-shell"><header><span>О ПРОЕКТЕ</span><h2>'+esc(showcase.slogan)+'</h2></header><article><div class="heritage-story__lead"><p>'+esc(showcase.intro)+'</p></div><div class="heritage-story__columns">'+showcaseBody+'<p><strong>'+esc(showcase.accent)+'</strong></p></div></article>'+projectForm+showcaseSupport+'</div></section></main>':'';
+    const detail=head(showcase?.title||project.title,Boolean(projectExcursion))+header+(heritage?special:(showcase?showcasePage:standard))+footer+pageEnd(hasProjectForm);
     write(path.join(dist,'projects',project.slug,'index.html'),detail);
   }
 });

@@ -17,6 +17,12 @@
 @media(max-width:820px){.heritage-action-grid{grid-template-columns:1fr}.heritage-action-grid a{min-height:138px;border-right:0;border-bottom:1px solid rgba(18,63,112,.14)}.heritage-action-grid a:last-child{border-bottom:0}.heritage-action-grid strong{margin-top:16px}.heritage-story>.section-shell>header{grid-template-columns:1fr;gap:14px}.heritage-story__columns{columns:1}.heritage-support{grid-template-columns:1fr;align-items:start}.heritage-support>a{width:min(100%,340px)}}
 @media(max-width:560px){.heritage-banner{padding-top:24px;background:linear-gradient(180deg,#092742 0 55%,#f5f2ec 55%)}.heritage-banner .breadcrumbs{margin-bottom:20px}.heritage-banner figure{margin-inline:-16px;width:calc(100% + 32px);border-radius:0;aspect-ratio:1672/939}.heritage-banner img{object-position:center;object-fit:contain}.heritage-action-grid{margin-top:16px;border-radius:12px}.heritage-action-grid a{padding:22px;min-height:128px}.heritage-action-grid strong{font-size:23px}.heritage-story{padding-top:64px}.heritage-story h2{font-size:40px}.heritage-story__lead p{font-size:24px}.heritage-story__columns p{font-size:16px}.heritage-support{margin-top:64px;padding:30px 24px;border-radius:14px}.heritage-support>a{min-width:0;width:100%}}
 .heritage-support h2{color:#fff}
+.heritage-banner .project-excursion{margin-top:24px;padding:clamp(24px,4vw,36px);gap:20px;align-items:center}
+.heritage-banner .project-excursion h2{margin:8px 0 10px;font-size:clamp(26px,3vw,38px)}
+.heritage-banner .project-excursion>a{min-width:min(100%,180px);min-height:44px;background:#a92b39}
+.heritage-banner .project-excursion>a:hover{background:#841f2b}
+.heritage-banner .project-excursion>a:focus-visible{outline:3px solid #fff;outline-offset:-5px}
+@media(prefers-reduced-motion:reduce){.heritage-banner .project-excursion>a{transition:none}.heritage-banner .project-excursion>a:hover{transform:none}}
 .heritage-action-grid a>strong{margin-top:0}
 
 /* The supplied artwork is a finished 16:9 cover, so it should not be letterboxed. */

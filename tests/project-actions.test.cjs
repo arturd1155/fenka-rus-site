@@ -10,6 +10,18 @@ test.before(()=>{
   execFileSync(process.execPath,['scripts/build-site.cjs']);
 });
 
+test('Jewish Moscow announces the December excursion and links straight to Timepad',()=>{
+  const project=read('tsikl-ekskursij-evrejskaya-moskva');
+  const announcement=project.match(/<section[^>]*aria-label="Ближайшая экскурсия"[^>]*>[\s\S]*?<\/section>/)?.[0];
+  assert.ok(announcement,'the project page includes its own excursion announcement');
+  assert.ok(announcement.includes('Виртуальная экскурсия по еврейской Москве'));
+  assert.ok(announcement.includes('datetime="2026-12-21T14:00+03:00">21 декабря 2026 в 14:00 МСК</time>'));
+  assert.ok(announcement.includes('href="https://oo-fenka.timepad.ru/event/4363169/"'));
+  assert.ok(announcement.includes('<strong>Записаться</strong>'));
+  assert.ok(project.includes('href="/support/">Поддержать проект'));
+  assert.ok(!read('zabota-o-svoih').includes('oo-fenka.timepad.ru/event/4363169/'));
+});
+
 test('project CTAs use the approved direct destinations and removals',()=>{
   const kinoklub=read('kinoklub-fenka-v-dome-narodov-rossii');
   assert.match(kinoklub,/href="\/events\/"[^>]*><strong>Афиша кинопоказов<\/strong>/);
