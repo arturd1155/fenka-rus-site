@@ -41,9 +41,28 @@ test('contacts page omits the legacy transfer note',()=>{
 test('support page replaces internal placeholders with real ways to help',()=>{
   const html=read('support');
   for(const text of ['Поддержать проекты','Стать партнёром','Помочь делом'])assert.match(html,new RegExp(text));
-  assert.match(html,/mailto:info@fenkar\.ru\?subject=/);
+  assert.equal((html.match(/<a href="#support-message" data-support-topic="[^"]+"/g)||[]).length,3);
+  assert.match(html,/<select name="topic"[^>]*required>/);
   assert.doesNotMatch(html,/Структура раздела|Материалы и публикации|Раздел наполняется|Содержание будет добавлено/);
 });
+
+for(const slug of ['contacts','support']){
+  test(`${slug} has a consent-based background contact form instead of a mail-app action`,()=>{
+    const html=read(slug);
+    const forms=[...html.matchAll(/<form\b[^>]*>[\s\S]*?<\/form>/g)];
+    assert.equal(forms.length,1);
+    const [form]=forms[0];
+    assert.match(form,/<form[^>]+method="post"[^>]+data-mail-form[^>]+data-mail-recipient="info@fenkar\.ru"/);
+    assert.match(form,/<input[^>]+type="email"[^>]+required/);
+    assert.match(form,/<textarea[^>]+name="message"[^>]+required/);
+    assert.match(form,/<input[^>]+type="checkbox"[^>]+required/);
+    assert.match(form,/href="\/privacy\/"/);
+    assert.match(form,/<button[^>]+type="submit"[^>]+disabled/);
+    assert.match(form,/data-mail-status[^>]+aria-live="polite"/);
+    assert.doesNotMatch(html,/href="mailto:[^"]+\?subject=/);
+    assert.match(html,/src="\/mail-forms\.js\?v=20261115-direct1"/);
+  });
+}
 
 test('about page removes transfer notes, charter caption and decorative counters only',()=>{
   const html=read('about');

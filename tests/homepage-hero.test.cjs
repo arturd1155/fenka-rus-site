@@ -9,7 +9,8 @@ test('hero exposes the agreed narrative and one primary action',()=>{
   assert.match(html,/id="heroMap"/);
   assert.match(html,/id="heroCollage"/);
   assert.match(html,/id="heroStatement"/);
-  assert.match(html,/ФЕНКА объединяет регионы, людей и проекты в единое культурное пространство\./);
+  assert.match(html,/ФЕНКА объединяет регионы, людей и проекты\./);
+  assert.doesNotMatch(html,/единое культурное пространство/i);
   assert.equal((html.match(/class="[^"]*hero-primary[^"]*"/g)||[]).length,1);
   assert.match(html,/href="\/#aboutFenka"[^>]*>\s*Узнать о ФЕНКА/);
 });

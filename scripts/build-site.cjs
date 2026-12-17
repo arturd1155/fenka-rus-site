@@ -13,6 +13,7 @@ require('./build-youth-page.cjs');
 require('./build-events-page.cjs');
 require('./build-content-polish.cjs');
 require('./build-support-page.cjs');
+require('./build-inquiry-forms.cjs');
 require('./copy-homepage-reference-css.cjs');
 require('./copy-homepage-direction-assets.cjs');
 require('./copy-mail-forms.cjs');
