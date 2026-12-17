@@ -5,7 +5,13 @@ const dist=path.join(root,'dist');
 const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const titleFromSlug=slug=>slug.split('-').map(x=>x==='i'?'и':x).join(' ').replace(/^./,c=>c.toUpperCase());
 const formatDate=value=>new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',year:'numeric'}).format(new Date(value));
-const paragraphs=value=>String(value||'').split(/\n\s*\n/).filter(Boolean).map(p=>'<p>'+esc(p.replace(/[*_`]/g,''))+'</p>').join('');
+const paragraphs=value=>String(value||'').split(/\n\s*\n/).filter(Boolean).map(p=>{
+  const paragraph=p.trim();
+  if(/^https:\/\/oo-fenka\.timepad\.ru\/event\/\d+\/$/.test(paragraph)){
+    return '<p><a href="'+esc(paragraph)+'">Зарегистрироваться на Timepad →</a></p>';
+  }
+  return '<p>'+esc(p.replace(/[*_`]/g,''))+'</p>';
+}).join('');
 
 process.nextTick(()=>{
   const indexFile=path.join(root,'site','news-index.json');

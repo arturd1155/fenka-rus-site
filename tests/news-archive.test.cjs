@@ -74,3 +74,8 @@ test('news build produces a readable internal catalogue and detail pages',()=>{
   assert.match(legacy,/<div class="news-article__body"><p>[^<]{10,}/);
 });
 
+test('imported December news keeps a clickable excursion registration link',()=>{
+  const article=fs.readFileSync('dist/news/fenka-priglashaet-na-virtualnuyu-ekskursiyu-po-moskve/index.html','utf8');
+  assert.ok(article.includes('href="https://oo-fenka.timepad.ru/event/4363169/"'));
+});
+

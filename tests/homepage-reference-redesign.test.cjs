@@ -23,7 +23,7 @@ test('keeps the approved hero untouched while installing the reference section o
       cursor=next;
     }
     for(const title of ['Код наследия','Культурный отдел ФЕНКА','Новые горизонты','Фестиваль еврейской музыки в Казани'])assert.match(html,new RegExp(title));
-    for(const date of ['2026-11-20','2026-11-23'])assert.match(html,new RegExp(date));
+    assert.ok(html.includes('href="/events/#archive"'));
     for(const cover of ['kod-naslediya.jpg','kulturnyj-otdel.jpg','shkola-liderov-fenka.jpg','festival-evrejskoj-muzyki.jpg'])assert.match(html,new RegExp(`<img[^>]+${cover}`));
   }
 });
@@ -64,20 +64,19 @@ test('builds the four-project mosaic without dropping existing initiatives',()=>
   assert.match(styles,/\.project-mosaic__culture-card \.project-mosaic__media img\{[^}]*width:100%[^}]*object-fit:cover/);
 });
 
-test('builds the combined homepage feed with preserved events and news',()=>{
+test('builds the combined homepage feed with an archive link and current news',()=>{
   const html=read('index.html');
   const styles=readStyles();
   const feed=html.match(/<div class="home-feed">[\s\S]*?<\/div>\s*<section class="section home-join/)?.[0]||'';
   assert.match(feed,/class="[^"]*home-feed__events/);
   assert.match(feed,/class="[^"]*home-feed__news/);
-  assert.equal((feed.match(/class="home-event-row"/g)||[]).length,2);
+  assert.ok(feed.includes('href="/events/#archive"'));
+  assert.ok(!feed.includes('event-novye-gorizonty-2026'));
+  assert.ok(!feed.includes('event-edinstvo-narodov-v-sile-dialoga'));
   assert.equal((feed.match(/class="home-news-entry(?: |")/g)||[]).length,4);
-  for(const date of ['2026-11-20','2026-11-23'])assert.match(feed,new RegExp(date));
-  for(const title of ['Новые горизонты — 2026','Единство народов — в силе диалога'])assert.match(feed,new RegExp(title));
-  assert.match(feed,/time class="home-event-row__date-range"/);
   assert.equal((feed.match(/<img class="home-news-entry__image"/g)||[]).length,4);
   assert.doesNotMatch(feed,/href="\/news\/" aria-label="Читать новость/);
-  for(const action of ['Подробнее','Читать новость'])assert.match(feed,new RegExp(action));
+  assert.match(feed,/Читать новость/);
   assert.match(styles,/\.home-feed__grid\s*\{[^}]*grid-template-columns:repeat\(2/);
   assert.match(styles,/@media\(max-width:720px\)\{[\s\S]*\.home-feed__grid\s*\{[^}]*grid-template-columns:1fr/);
   assert.match(styles,/\.home-event-row>a[^\{]*\{[^}]*width:44px[^}]*height:44px/);

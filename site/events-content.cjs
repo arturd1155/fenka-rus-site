@@ -179,14 +179,34 @@ function renderEvent(event){
   </article>`;
 }
 
-function renderYear(year,title){
-  return `<section class="events-year" aria-labelledby="events-${year}">
-    <header class="events-year__header"><p>${year}</p><h2 id="events-${year}">${title}</h2></header>
-    <div class="events-list">${events.filter(event=>event.year===year).map(renderEvent).join('')}</div>
+const calendarDate=()=>new Intl.DateTimeFormat('sv-SE',{
+  timeZone:'Europe/Moscow',year:'numeric',month:'2-digit',day:'2-digit'
+}).format(new Date());
+const lastDate=event=>event.schedules.map(schedule=>schedule.dateEnd||schedule.date).sort().at(-1);
+const upcomingEvents=asOf=>events.filter(event=>lastDate(event)>=asOf)
+  .sort((a,b)=>a.schedules[0].date.localeCompare(b.schedules[0].date));
+
+function renderYear(id,title,items,year=''){
+  return `<section class="events-year" aria-labelledby="events-${id}">
+    <header class="events-year__header">${year?`<p>${year}</p>`:''}<h2 id="events-${id}">${title}</h2></header>
+    <div class="events-list">${items.map(renderEvent).join('')}</div>
   </section>`;
 }
 
-function buildEventsMain(){
+function renderHomepageEvents(asOf=calendarDate()){
+  const items=upcomingEvents(asOf).slice(0,2);
+  if(!items.length)return '<p>Новых анонсов пока нет. <a class="text-link dark" href="/events/#archive">Архив мероприятий <span aria-hidden="true">→</span></a></p>';
+  return items.map(event=>{
+    const {date,dateEnd,dateLabel}=event.schedules.find(schedule=>(schedule.dateEnd||schedule.date)>=asOf);
+    const [day,...rest]=dateLabel.split(' ');
+    return `<article class="home-event-row"><time${dateEnd?' class="home-event-row__date-range"':''} datetime="${date}"${dateEnd?` data-end="${dateEnd}"`:''}><b>${escapeHtml(day)}</b><span>${rest.map(escapeHtml).join('<br>')}</span></time><div><p>${escapeHtml(event.location)} · ${escapeHtml(event.category)}</p><h3>${escapeHtml(event.title)}</h3></div><a href="/events/#event-${event.slug}" aria-label="Подробнее: ${escapeHtml(event.title)}"><span class="sr-only">Подробнее</span><span aria-hidden="true">→</span></a></article>`;
+  }).join('\n');
+}
+
+function buildEventsMain(asOf=calendarDate()){
+  const upcoming=upcomingEvents(asOf);
+  const past=events.filter(event=>lastDate(event)<asOf);
+  const years=[...new Set(past.map(event=>event.year))].sort().reverse();
   return `<main id="main">
     <section class="events-hero">
       <div class="section-shell events-hero__inner">
@@ -196,11 +216,13 @@ function buildEventsMain(){
     </section>
     <section class="events-program">
       <div class="section-shell">
-        ${renderYear('2026','Программа 2026')}
-        ${renderYear('2025','Архив 2025')}
+        ${upcoming.length?renderYear('upcoming','Ближайшие события',upcoming):'<p>Новых анонсов пока нет.</p>'}
+        <div id="archive">
+          ${years.map(year=>renderYear(year,`Архив ${year}`,past.filter(event=>event.year===year),year)).join('\n')}
+        </div>
       </div>
     </section>
   </main>`;
 }
 
-module.exports={events,buildEventsMain};
+module.exports={events,buildEventsMain,renderHomepageEvents};

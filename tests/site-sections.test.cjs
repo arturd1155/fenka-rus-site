@@ -317,6 +317,10 @@ test('keeps financial reports inside documents and redirects the legacy route',(
   for(const year of ['2022','2021','2020']) assert.match(documents,new RegExp(`Финансовый отчёт ОО «ФЕНКА» за ${year} год`));
   assert.match(reports,/url=\/documents\/#financial-reports/);
   assert.doesNotMatch(reports,/class="reports-grid"/);
+  for(const file of ['index.html','about/index.html','regions/index.html','documents/index.html','media/heritage/index.html','news/index.html','projects/zabota-o-svoih/index.html']){
+    const page=fs.readFileSync(`dist/${file}`,'utf8');
+    assert.ok(!/href="\/reports\/"/.test(page),`${file} has no separate reports navigation link`);
+  }
 });
 test('migrates the approved personal data consent without legacy placeholders',()=>{
   const privacy=fs.readFileSync('dist/privacy/index.html','utf8');
