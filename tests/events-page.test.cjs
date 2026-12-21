@@ -27,8 +27,8 @@ function eventSlice(slug){
   return html.slice(start,next===-1?html.length:next);
 }
 
-test('publishes eight unique events including the November announcements and December excursion',()=>{
-  assert.equal((html.match(/data-event-slug="/g)||[]).length,8);
+test('publishes ten unique events including the December exhibition and festival',()=>{
+  assert.equal((html.match(/data-event-slug="/g)||[]).length,10);
   assert.equal((html.match(/data-event-slug="shenkman-posledniy-polet"/g)||[]).length,1);
   for(const title of [
     'Бимбат. Жизнь над землёй',
@@ -38,7 +38,9 @@ test('publishes eight unique events including the November announcements and Dec
     'Каруза',
     'Единство народов — в силе диалога',
     'Новые горизонты — 2026',
-    'Виртуальная экскурсия по еврейской Москве'
+    'Виртуальная экскурсия по еврейской Москве',
+    'Сквозь века: история еврейского народа',
+    '11-й Московский еврейский кинофестиваль'
   ])assert.match(html,new RegExp(title.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')));
   assert.doesNotMatch(html,/Здесь будут размещены основные материалы|Раздел наполняется/);
 });
@@ -114,7 +116,10 @@ test('publishes all supplied posters in full without replacing the remaining pos
     assert.doesNotMatch(event,/loading="lazy"/,'event posters are ready when their cards enter view');
     assert.ok(fs.existsSync(`dist${src}`),`${src} is copied to the published site`);
   }
-  assert.equal((html.match(/class="event-card__poster-image"/g)||[]).length,7);
+  assert.equal((html.match(/class="event-card__poster-image"/g)||[]).length,9);
+  for(const name of ['ea9c35f058984a7d96f7','12e6f7f334c25ec5fd56']){
+    assert.deepEqual(fs.readFileSync(`dist/news-images/2026/${name}.webp`),fs.readFileSync(`site-assets/news-images/2026/${name}.webp`));
+  }
   assert.deepEqual(fs.readFileSync('dist/assets/events/virtualnaya-ekskursiya-2026-12-21.jpg'),
     fs.readFileSync('site-assets/events/virtualnaya-ekskursiya-2026-12-21.jpg'));
   assert.equal((html.match(/Афиша будет добавлена/g)||[]).length,0);
@@ -125,8 +130,8 @@ test('publishes all supplied posters in full without replacing the remaining pos
 test('uses semantic disclosures and adaptive 4:5 poster frames in the published page',()=>{
   assert.match(html,/href="\/shared\/events\.css(?:\?[^"]+)?"/);
   assert.equal((html.match(/href="\/shared\/events\.css(?:\?[^"]+)?"/g)||[]).length,1);
-  assert.equal((html.match(/<details class="event-card__details">/g)||[]).length,8);
-  assert.equal((html.match(/class="event-card__poster(?: event-card__poster--image)?"/g)||[]).length,8);
+  assert.equal((html.match(/<details class="event-card__details">/g)||[]).length,10);
+  assert.equal((html.match(/class="event-card__poster(?: event-card__poster--image)?"/g)||[]).length,10);
   const css=fs.readFileSync('dist/shared/events.css','utf8');
   assert.match(css,/aspect-ratio:\s*4\s*\/\s*5/);
   assert.match(css,/@media\s*\(max-width:\s*720px\)/);

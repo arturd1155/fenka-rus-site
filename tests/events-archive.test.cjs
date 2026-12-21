@@ -14,7 +14,7 @@ test('December listings keep the November events in the archive and off the home
 });
 
 test('the virtual Jewish Moscow tour offers direct Timepad registration on the homepage and in the events listing',()=>{
-  const asOf='2026-12-17';
+  const asOf='2026-12-21';
   const url='https://oo-fenka.timepad.ru/event/4363169/';
   const listing=buildEventsMain(asOf).split('id="archive"')[0];
   const home=renderHomepageEvents(asOf);
@@ -23,6 +23,21 @@ test('the virtual Jewish Moscow tour offers direct Timepad registration on the h
     assert.ok(html.includes('datetime="2026-12-21T14:00+03:00"'),name+' gives the Moscow start time');
     assert.ok(html.includes('href="'+url+'"'),name+' links to Timepad');
     assert.ok(html.includes('Записаться'),name+' shows a named registration action');
+  }
+});
+
+test('December exhibition and festival enter the archive in the approved order with their news photographs',()=>{
+  const listing=buildEventsMain('2026-12-21');
+  const [upcoming,archive]=listing.split('id="archive"');
+  const first='dzerzhinsk-skvoz-veka-2026',second='moskovskij-evrejskij-kinofestival-2026';
+  assert.deepEqual([...archive.matchAll(/data-event-slug="([^"]+)"/g)].slice(0,2).map(m=>m[1]),[first,second]);
+  for(const [slug,photo] of [[first,'ea9c35f058984a7d96f7'],[second,'12e6f7f334c25ec5fd56']]){
+    assert.ok(!upcoming.includes(slug));
+    const card=archive.match(new RegExp('<article[^>]*data-event-slug="'+slug+'"[^]*?</article>'))?.[0];
+    assert.ok(card);
+    assert.ok(card.includes('src="/news-images/2026/'+photo+'.webp"'));
+    assert.ok(card.includes('datetime="2026-12-20"'));
+    assert.doesNotMatch(card,/Записаться/);
   }
 });
 

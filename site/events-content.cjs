@@ -21,6 +21,32 @@ const events=[
     details:['Регистрация обязательна, количество мест ограничено.']
   },
   {
+    slug:'dzerzhinsk-skvoz-veka-2026',
+    year:'2026',
+    category:'Выставка · Нижегородская область',
+    title:'Сквозь века: история еврейского народа',
+    poster:{src:'/news-images/2026/ea9c35f058984a7d96f7.webp',width:1200,height:900,alt:'Экспозиция еврейской культуры в Дзержинском краеведческом музее'},
+    lead:'Выставка знакомила посетителей с еврейскими традициями, историей и предметами повседневной и религиозной жизни.',
+    schedules:[{date:'2026-10-27',dateEnd:'2026-12-20',dateLabel:'27 октября — 20 декабря 2026',startLabel:'27 октября',endLabel:'20 декабря 2026'}],
+    location:'Дзержинский краеведческий музей',
+    address:'Дзержинск, пр. Дзержинского, 8/5',
+    details:['Экспозиция вошла в выставочный проект «Мы вместе», посвящённый культурам народов Дзержинска.'],
+    relatedLink:{href:'/news/dzerzhintsy-predstavili-vystavku-v-kraevedcheskom-muzee/',label:'Читать новость ФЕНКА'}
+  },
+  {
+    slug:'moskovskij-evrejskij-kinofestival-2026',
+    year:'2026',
+    category:'Кинофестиваль',
+    title:'11-й Московский еврейский кинофестиваль',
+    poster:{src:'/news-images/2026/12e6f7f334c25ec5fd56.webp',width:1200,height:900,alt:'Открытие 11-го Московского еврейского кинофестиваля'},
+    lead:'Фестиваль представил игровое и документальное кино о еврейской культуре, истории и современной жизни.',
+    schedules:[{date:'2026-12-13',dateEnd:'2026-12-20',dateLabel:'13–20 декабря 2026',startLabel:'13',endLabel:'20 декабря 2026'}],
+    location:'Москва',
+    address:'Культурные площадки города',
+    details:['В программе были кинопоказы, ретроспектива и обсуждения. На открытии фестиваля присутствовала представительница ФЕНКА в ЦФО Илана Юсфин.'],
+    relatedLink:{href:'https://mjff.ru/schedule',label:'Программа фестиваля'}
+  },
+  {
     slug:'novye-gorizonty-2026',
     year:'2026',
     category:'Образовательная программа ФЕНКА',
@@ -199,7 +225,7 @@ function renderEvent(event,showRegistration){
       ${showRegistration&&event.registrationUrl?renderRegistration(event,'event-card__registration'):''}
       <details class="event-card__details">
         <summary>Подробнее <span aria-hidden="true">＋</span></summary>
-        <div>${event.details.map(paragraph=>`<p>${escapeHtml(paragraph)}</p>`).join('')}</div>
+        <div>${event.details.map(paragraph=>`<p>${escapeHtml(paragraph)}</p>`).join('')}${event.relatedLink?`<p><a href="${escapeHtml(event.relatedLink.href)}">${escapeHtml(event.relatedLink.label)}</a></p>`:''}</div>
       </details>
     </div>
   </article>`;
