@@ -2,7 +2,7 @@ const fs=require('fs');
 const path=require('path');
 const projects=require('../site/projects-data.cjs');
 const flagshipProjects=require('../site/flagship-projects.cjs');
-const {events}=require('../site/events-content.cjs');
+const {renderProjectExcursion:renderCalendarExcursion}=require('../site/events-content.cjs');
 
 const root=path.resolve(__dirname,'..');
 const dist=path.join(root,'dist');
@@ -31,14 +31,7 @@ function renderActions(actions){
 
 function renderProjectExcursion(slug){
   if(slug!=='tsikl-ekskursij-evrejskaya-moskva')return '';
-  const event=events.find(({slug})=>slug==='virtualnaya-ekskursiya-evrejskaya-moskva');
-  const {date,dateLabel,startTime,utcOffset}=event.schedules[0];
-  const today=new Intl.DateTimeFormat('sv-SE',{
-    timeZone:'Europe/Moscow',year:'numeric',month:'2-digit',day:'2-digit'
-  }).format(new Date());
-  const upcoming=date>=today;
-  const label=upcoming?'Ближайшая экскурсия':'Прошедшая экскурсия';
-  return `<section class="heritage-support project-excursion" aria-label="${label}"><div><span>${label}</span><h2>${esc(event.title)}</h2><p><time datetime="${date}T${startTime}${utcOffset}">${esc(dateLabel)} в ${startTime} МСК</time> · ${esc(event.location)}</p></div>${upcoming?`<a href="${esc(event.registrationUrl)}"><strong>Записаться</strong> <span aria-hidden="true">↗</span></a>`:''}</section>`;
+  return renderCalendarExcursion();
 }
 
 function renderProjectForm(project){

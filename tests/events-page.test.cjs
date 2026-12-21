@@ -143,3 +143,11 @@ test('uses semantic disclosures and adaptive 4:5 poster frames in the published 
   assert.ok(contrast(redText,'#ffffff')>=4.5,'small red labels meet WCAG AA on cards');
   assert.ok(contrast(redText,'#f4f7fa')>=4.5,'small red labels meet WCAG AA on the page background');
 });
+
+test('all event views load the same calendar script that was used for the static build',()=>{
+  const pages=['dist/index.html','dist/events/index.html','dist/projects/tsikl-ekskursij-evrejskaya-moskva/index.html'];
+  const tags=pages.map(file=>fs.readFileSync(file,'utf8').match(/<script src="\/shared\/events-calendar\.js\?v=[a-f0-9]{12}" data-events-asof="\d{4}-\d{2}-\d{2}" defer><\/script>/)?.[0]);
+  assert.ok(tags[0]);
+  assert.ok(tags.every(tag=>tag===tags[0]));
+  assert.deepEqual(fs.readFileSync('dist/shared/events-calendar.js'),fs.readFileSync('site/events-content.cjs'));
+});

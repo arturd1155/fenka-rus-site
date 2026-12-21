@@ -1,3 +1,4 @@
+(function(){
 const events=[
   {
     slug:'virtualnaya-ekskursiya-evrejskaya-moskva',
@@ -231,9 +232,9 @@ function renderEvent(event,showRegistration){
   </article>`;
 }
 
-const calendarDate=()=>new Intl.DateTimeFormat('sv-SE',{
+const calendarDate=(now=new Date())=>new Intl.DateTimeFormat('sv-SE',{
   timeZone:'Europe/Moscow',year:'numeric',month:'2-digit',day:'2-digit'
-}).format(new Date());
+}).format(now);
 const lastDate=event=>event.schedules.map(schedule=>schedule.dateEnd||schedule.date).sort().at(-1);
 const upcomingEvents=asOf=>events.filter(event=>lastDate(event)>=asOf)
   .sort((a,b)=>a.schedules[0].date.localeCompare(b.schedules[0].date));
@@ -281,4 +282,37 @@ function buildEventsMain(asOf=calendarDate()){
   </main>`;
 }
 
-module.exports={events,buildEventsMain,renderHomepageEvents};
+function renderProjectExcursion(asOf=calendarDate()){
+  const event=events.find(({slug})=>slug==='virtualnaya-ekskursiya-evrejskaya-moskva');
+  const {date,dateLabel,startTime,utcOffset}=event.schedules[0];
+  const upcoming=lastDate(event)>=asOf;
+  const label=upcoming?'Ближайшая экскурсия':'Прошедшая экскурсия';
+  return `<section class="heritage-support project-excursion" aria-label="${label}"><div><span>${label}</span><h2>${escapeHtml(event.title)}</h2><p><time datetime="${date}T${startTime}${utcOffset}">${escapeHtml(dateLabel)} в ${startTime} МСК</time> · ${escapeHtml(event.location)}</p></div>${upcoming?`<a href="${escapeHtml(event.registrationUrl)}"><strong>Записаться</strong> <span aria-hidden="true">↗</span></a>`:''}</section>`;
+}
+
+function refreshCalendar(doc,now=new Date()){
+  const script=doc.querySelector('script[data-events-asof]');
+  const today=calendarDate(now);
+  if(!script||script.dataset.eventsAsof===today)return false;
+  const main=doc.querySelector('.page-events main#main');
+  const home=doc.querySelector('.home-event-list');
+  const excursion=doc.querySelector('.project-excursion');
+  if(main){
+    main.outerHTML=buildEventsMain(today);
+  }
+  if(home)home.innerHTML=renderHomepageEvents(today);
+  if(excursion)excursion.outerHTML=renderProjectExcursion(today);
+  script.dataset.eventsAsof=today;
+  return true;
+}
+
+if(typeof module==='object'&&module.exports){
+  module.exports={events,calendarDate,buildEventsMain,renderHomepageEvents,renderProjectExcursion,refreshCalendar};
+}else if(typeof document!=='undefined'){
+  const refresh=()=>refreshCalendar(document);
+  refresh();
+  setInterval(refresh,30000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+  window.addEventListener('pageshow',refresh);
+}
+})();

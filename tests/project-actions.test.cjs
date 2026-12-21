@@ -12,12 +12,15 @@ test.before(()=>{
 
 test('Jewish Moscow announces the December excursion and links straight to Timepad',()=>{
   const project=read('tsikl-ekskursij-evrejskaya-moskva');
-  const announcement=project.match(/<section[^>]*aria-label="Ближайшая экскурсия"[^>]*>[\s\S]*?<\/section>/)?.[0];
+  const announcement=project.match(/<section class="heritage-support project-excursion"[^>]*>[\s\S]*?<\/section>/)?.[0];
   assert.ok(announcement,'the project page includes its own excursion announcement');
   assert.ok(announcement.includes('Виртуальная экскурсия по еврейской Москве'));
   assert.ok(announcement.includes('datetime="2026-12-21T14:00+03:00">21 декабря 2026 в 14:00 МСК</time>'));
-  assert.ok(announcement.includes('href="https://oo-fenka.timepad.ru/event/4363169/"'));
-  assert.ok(announcement.includes('<strong>Записаться</strong>'));
+  const asOf=project.match(/data-events-asof="(\d{4}-\d{2}-\d{2})"/)?.[1];
+  assert.ok(asOf);
+  const upcoming=asOf<='2026-12-21';
+  assert.equal(announcement.includes('href="https://oo-fenka.timepad.ru/event/4363169/"'),upcoming);
+  assert.equal(announcement.includes('<strong>Записаться</strong>'),upcoming);
   assert.ok(project.includes('href="/support/">Поддержать проект'));
   assert.ok(!read('zabota-o-svoih').includes('oo-fenka.timepad.ru/event/4363169/'));
 });

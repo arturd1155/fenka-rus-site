@@ -2,6 +2,19 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const {buildEventsMain,renderHomepageEvents}=require('../site/events-content.cjs');
 
+test('one Moscow calendar updates the published listing, homepage and project after midnight',()=>{
+  const {calendarDate,renderProjectExcursion}=require('../site/events-content.cjs');
+  const before=calendarDate(new Date('2026-12-21T20:59:59Z'));
+  const after=calendarDate(new Date('2026-12-21T21:00:00Z'));
+  assert.equal(before,'2026-12-21');
+  assert.equal(after,'2026-12-22');
+  assert.match(renderProjectExcursion(before),/Ближайшая экскурсия[\s\S]*4363169/);
+  assert.match(renderProjectExcursion(after),/Прошедшая экскурсия/);
+  assert.doesNotMatch(renderProjectExcursion(after),/4363169|Записаться/);
+  assert.doesNotMatch(renderHomepageEvents(after),/4363169/);
+  assert.match(buildEventsMain(after).split('id="archive"')[1],/event-virtualnaya-ekskursiya-evrejskaya-moskva/);
+});
+
 test('December listings keep the November events in the archive and off the homepage',()=>{
   const asOf='2026-12-17';
   const listing=buildEventsMain(asOf);
