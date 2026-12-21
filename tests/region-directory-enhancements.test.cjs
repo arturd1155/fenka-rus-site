@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 
-function directory(){
+function directory(hash=''){
   const html=fs.readFileSync('dist/regions/index.html','utf8');
   const script=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].find(m=>m[1].includes('const districts='))[1];
   const nodes=new Map();
@@ -11,7 +11,7 @@ function directory(){
     if(!nodes.has(selector))nodes.set(selector,{value:'',classList:{toggle(){}},listeners:new Map(),addEventListener(type,fn){this.listeners.set(type,fn)},querySelector:element,querySelectorAll:()=>[],showModal(){this.open=true},scrollIntoView(){}});
     return nodes.get(selector);
   }
-  const context=vm.createContext({document:{querySelector:element,querySelectorAll:()=>[]},fetch:async()=>({ok:true,json:async()=>JSON.parse(fs.readFileSync('dist/news/data/regions.json','utf8'))})});
+  const context=vm.createContext({document:{querySelector:element,querySelectorAll:()=>[]},location:{hash,pathname:'/regions/',search:''},history:{replaceState(){}},listeners:new Map(),addEventListener(type,fn){context.listeners.set(type,fn)},fetch:async url=>({ok:true,json:async()=>JSON.parse(fs.readFileSync('dist'+url,'utf8'))})});
   vm.runInContext(script,context);
   return {element,run:code=>vm.runInContext(code,context)};
 }
@@ -73,4 +73,47 @@ test('opening a card fetches its own latest articles and displays the links',asy
   assert.match(element('#regionNewsList').innerHTML,/href="\/news\/v-dzerzhinske-vstretilis-predstaviteli-raznyh-diaspor\/"/);
   assert.match(element('#regionNewsList').innerHTML,/src="\/news-images\//);
   assert.doesNotMatch(element('#regionNewsList').innerHTML,/самарской автономии/i);
+});
+
+test('search finds the regional autonomy by a city, including an alternate spelling',()=>{
+  const {element,run}=directory();
+  for(const [city,name] of [['Казань','Республика Татарстан'],['Ижевск','Удмуртская Республика'],['Орёл','Орловская область'],['Екатеринбург','Свердловская область']]){
+    run('showAllRegions('+JSON.stringify(city)+')');
+    assert.ok(element('#cards').innerHTML.includes(name),city+' did not find '+name);
+  }
+});
+
+test('regional card includes shareable address, contact section and full news archive',()=>{
+  const {element,run}=directory();
+  run("showAllRegions('Татарстан')");
+  assert.match(element('#cards').innerHTML,/data-detail=/);
+  run("openRegionDetail(districts.flatMap(d=>d.regions).find(r=>r.name==='Республика Татарстан'),'Приволжский федеральный округ')");
+  assert.match(element('#regionContactDetails').innerHTML,/Казань.*Павлюхина/);
+  assert.match(element('#regionShareLink').value,/\/regions\/#region=/);
+  assert.equal(element('#regionContactName').value,'Республика Татарстан');
+});
+
+test('full regional archive includes more than the three preview articles and keeps newest first',()=>{
+  const data=JSON.parse(fs.readFileSync('dist/news/data/regions-all.json','utf8'));
+  assert.ok(data['город Дзержинск'].length>3);
+  assert.equal(data['город Дзержинск'][0].internalUrl,'/news/v-dzerzhinske-vstretilis-predstaviteli-raznyh-diaspor/');
+  assert.ok(data['город Дзержинск'].every((x,i,a)=>i===0||Date.parse(a[i-1].date)>=Date.parse(x.date)));
+});
+
+test('a direct region link opens its own card and the archive button expands the matching articles',async()=>{
+  const {element}=directory('#region='+encodeURIComponent('город Дзержинск'));
+  assert.equal(element('#detailTitle').textContent,'город Дзержинск');
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal((element('#regionNewsList').innerHTML.match(/class="region-news__item"/g)||[]).length,3);
+  await element('#regionAllNews').listeners.get('click')();
+  assert.ok((element('#regionNewsList').innerHTML.match(/class="region-news__item"/g)||[]).length>3);
+  assert.equal(element('#regionAllNews').hidden,true);
+});
+
+test('a change to the direct link opens another autonomy without reloading the directory',()=>{
+  const {element,run}=directory();
+  run("location.hash='#region='+encodeURIComponent('Республика Татарстан')");
+  assert.equal(run("typeof listeners.get('hashchange')"),'function');
+  run("listeners.get('hashchange')()");
+  assert.equal(element('#detailTitle').textContent,'Республика Татарстан');
 });
