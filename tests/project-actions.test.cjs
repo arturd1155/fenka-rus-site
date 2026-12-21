@@ -84,7 +84,7 @@ test('support-only projects expose one support action and no upper action grid',
     'rossiya-mnogonatsionalnaya',
     'ruka-druzhby',
     'dialog',
-    'strana-geroev',
+    'sinergiya',
     'tsikl-ekskursij-evrejskaya-moskva'
   ];
   for(const slug of slugs){
@@ -113,7 +113,7 @@ test('application projects render one background-sending form without mailto CTA
     assert.equal(count(html,/id="project-application"/g),1,`${slug} must render one form section`);
     assert.match(html,/data-mail-form/);
     assert.match(html,/data-mail-recipient="info@fenkar\.ru"/);
-    assert.match(html,/data-mail-subject="Заявка с сайта ФЕНКА — /);
+    assert.match(html,slug==='zabota-o-svoih'?/data-mail-subject="Запрос информации — Забота о своих"/:/data-mail-subject="Заявка с сайта ФЕНКА — /);
     assert.match(html,/name="fullName"[^>]*required/);
     assert.match(html,/name="location"[^>]*required/);
     assert.match(html,/name="contact"[^>]*required/);

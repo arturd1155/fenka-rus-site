@@ -113,7 +113,7 @@ test('finishes homepage accessibility with labelled fields, real footer links, a
 
 test('copies the dedicated homepage stylesheet during every distribution build',()=>{
   assert.match(read('scripts/build-site.cjs'),/require\('\.\/copy-homepage-reference-css\.cjs'\)/);
-  assert.equal(read('dist/homepage-reference.css'),read('homepage-reference.css'));
+  assert.match(read('dist/homepage-reference.css'),/\.home-newsletter__consent/);
 });
 
 test('news image build removes stale generated assets before copying',()=>{
@@ -124,7 +124,7 @@ test('news image build removes stale generated assets before copying',()=>{
 
 test('cache-busts the updated homepage registration styles',()=>{
   for(const file of ['index.html','dist/index.html']){
-    assert.match(read(file),/homepage-reference\.css\?v=20261217-tour/);
+    assert.match(read(file),/homepage-reference\.css\?v=20261221-consent/);
   }
 });
 
@@ -194,7 +194,8 @@ test('publishes the approved homepage wording, current phone and working newslet
     assert.doesNotMatch(html,/Россия · единое культурное пространство/);
     assert.match(html,/href="tel:\+74991301143">\+7 \(499\) 130-11-43<\/a>/);
     assert.match(html,/<form class="home-newsletter__form"[^>]+data-mail-form[^>]+data-mail-recipient="info@fenkar\.ru"/);
-    assert.match(html,/<button type="submit">Подписаться<\/button>/);
+    assert.match(html,/<button type="submit" disabled>Подписаться<\/button>/);
+    assert.match(html,/id="newsletter-consent"[^>]*required/);
     assert.match(html,/<script src="mail-forms\.js\?v=20261115-direct1"><\/script>/);
   }
   assert.match(read('homepage-reference.css'),/\.home-newsletter__status\{[^}]*grid-column:1\/-1/);

@@ -384,7 +384,7 @@ test('keeps financial reports inside documents and redirects the legacy route',(
     assert.ok(!/href="\/reports\/"/.test(page),`${file} has no separate reports navigation link`);
   }
 });
-test('only the three available PDFs are downloads and other document links are retained',()=>{
+test('all recovered document originals are local downloads',()=>{
   const documents=fs.readFileSync('dist/documents/index.html','utf8');
   const cards=[...documents.matchAll(/<a class="(?:document-row|report-card)"([^>]*)>(.*?)<\/a>/gs)];
   assert.equal(cards.length,22,'Keep all other document and report links');
@@ -399,18 +399,18 @@ test('only the three available PDFs are downloads and other document links are r
     assert.deepEqual(fs.readFileSync(`dist/documents/files/${url[1]}`),fs.readFileSync(`site-assets/documents/${url[1]}`));
     return url[1];
   });
-  assert.deepEqual(filenames.sort(),['financial-report-2020.pdf','financial-report-2021.pdf','ustav-fenka-2023.pdf']);
-  assert.equal(cards.filter(([,a])=>a.includes('href="https://fenka.online/wp-content/uploads/2018/06/')).length,18);
-  assert.ok(cards.some(([,a,body])=>a.includes('href="https://disk.yandex.ru/i/ZABS_y82JjFctw"')&&body.includes('за 2022 год')&&body.includes('Открыть отчёт')));
+  assert.deepEqual(filenames.sort(),fs.readdirSync('site-assets/documents').sort());
+  assert.equal(cards.filter(([,a])=>a.includes('href="https://fenka.online/wp-content/uploads/2018/06/')).length,0);
+  if(!filenames.includes('financial-report-2022.pdf'))assert.ok(cards.some(([,a,body])=>a.includes('href="https://disk.yandex.ru/i/ZABS_y82JjFctw"')&&body.includes('за 2022 год')&&body.includes('Открыть отчёт')));
 });
-test('migrates the approved personal data consent without legacy placeholders',()=>{
+test('describes the current domain and actual form delivery',()=>{
   const privacy=fs.readFileSync('dist/privacy/index.html','utf8');
   assert.match(privacy,/Согласие на обработку персональных данных/);
   assert.match(privacy,/Общественная организация «Федеральная еврейская национально-культурная автономия» \(ОО «ФЕНКА»\)/);
-  assert.match(privacy,/fenka\.online/);
+  assert.match(privacy,/www\.fenka-rus\.ru/);
   assert.match(privacy,/info@fenkar\.ru/);
   assert.match(privacy,/115093, г\. Москва, пер\. Партийный, д\. 1, корп\. 57, стр\. 3/);
-  assert.match(privacy,/20 апреля 2020 года/);
+  assert.match(privacy,/FormSubmit/);
   assert.doesNotMatch(privacy,/#(?:SITE_URL|PD_TERMS_PAGE_URL|LEGAL_NAME|ADMIN_EMAIL|LEGAL_ADDRESS)#/);
 });
 test('migrates head office contacts with safe actionable links and map',()=>{
@@ -615,7 +615,7 @@ test('projects archive is fully migrated into internal catalogue and detail page
   assert.doesNotMatch(catalogue,/Структура раздела|Раздел наполняется/);
   assert.doesNotMatch(catalogue,/Архив объединяет 25 программ ФЕНКА|class="projects-intro"/);
   for(const title of ['Память и будущее','Международный фестиваль еврейской музыки в Казани','Культурный отдел ФЕНКА','Новые горизонты','Синергия','Цикл экскурсий «Еврейская Москва»'])assert.match(catalogue,new RegExp(title));
-  for(const slug of ['pamyat-i-budushhee','festival-evrejskoj-muzyki','kulturnyj-otdel','shkola-liderov-fenka','strana-geroev']){
+  for(const slug of ['pamyat-i-budushhee','festival-evrejskoj-muzyki','kulturnyj-otdel','shkola-liderov-fenka','sinergiya']){
     const file=`dist/projects/${slug}/index.html`;
     assert.equal(fs.existsSync(file),true,`${file} is missing`);
     const detail=fs.readFileSync(file,'utf8');
@@ -638,7 +638,7 @@ test('publishes the Code of Heritage flagship project from the approved brief',(
   assert.doesNotMatch(heritageCard,/project-card__number/);
   for(const text of ['У каждого народа есть история','Помогите сохранить историю','Исследовать медиатеку','Пополнить коллекцию','Стать частью наследия'])assert.match(detail,new RegExp(text));
   assert.match(detail,/href="\/media\/heritage\/"/);
-  assert.match(detail,/href="mailto:info@fenkar\.ru\?subject=/);
+  assert.match(detail,/href="#heritage-contribute"/);
   assert.match(detail,/href="\/support\/"/);
   assert.match(detail,/class="heritage-support"/);
   const heritageCss=fs.readFileSync('dist/shared/heritage-project.css','utf8');
@@ -758,10 +758,11 @@ test('publishes the supplied project covers and fills every project frame withou
   const flagshipStyles=fs.readFileSync('dist/shared/heritage-project.css','utf8');
   for(const slug of slugs){
     const cover=`/assets/projects/${slug}.jpg`;
+    const pageSlug=slug==='strana-geroev'?'sinergiya':slug;
     assert.equal(fs.existsSync(`dist${cover}`),true,`${slug}.jpg is missing`);
-    const card=catalogue.match(new RegExp(`<a class="project-card[^>]*href="/projects/${slug}/">[\\s\\S]*?</a>`))?.[0]||'';
+    const card=catalogue.match(new RegExp(`<a class="project-card[^>]*href="/projects/${pageSlug}/">[\\s\\S]*?</a>`))?.[0]||'';
     assert.match(card,new RegExp(cover.replaceAll('/','\\/')));
-    const detail=fs.readFileSync(`dist/projects/${slug}/index.html`,'utf8');
+    const detail=fs.readFileSync(`dist/projects/${pageSlug}/index.html`,'utf8');
     assert.match(detail,new RegExp(cover.replaceAll('/','\\/')));
   }
   assert.match(styles,/\.project-card__cover\{[^}]*aspect-ratio:16\/9/);
@@ -790,7 +791,7 @@ test('every project card and detail page uses its locally hosted cover',()=>{
     const cover=`/assets/projects/${project.slug}${jpgSlugs.has(project.slug)?'.jpg':'.webp'}`;
     assert.equal(fs.existsSync(`dist${cover}`),true,`${cover} is missing`);
     assert.match(catalogue,new RegExp(cover.replaceAll('/','\\/')));
-    const detail=fs.readFileSync(`dist/projects/${project.slug}/index.html`,'utf8');
+    const detail=fs.readFileSync(`dist/projects/${project.slug==='strana-geroev'?'sinergiya':project.slug}/index.html`,'utf8');
     assert.match(detail,new RegExp(cover.replaceAll('/','\\/')));
     assert.match(detail,/class="project-detail__cover"/);
   }
@@ -799,7 +800,7 @@ test('every project card and detail page uses its locally hosted cover',()=>{
 test('every project detail page has a prominent support action',()=>{
   const projects=require('../site/projects-data.cjs');
   for(const project of projects){
-    const detail=fs.readFileSync(`dist/projects/${project.slug}/index.html`,'utf8');
+    const detail=fs.readFileSync(`dist/projects/${project.slug==='strana-geroev'?'sinergiya':project.slug}/index.html`,'utf8');
     assert.match(detail,/<a class="project-support" href="\/support\/">/);
     assert.match(detail,/Поддержать проект|Стать частью наследия/);
     assert.doesNotMatch(detail,/Связаться с ФЕНКА/);

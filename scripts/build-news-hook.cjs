@@ -34,7 +34,7 @@ process.nextTick(()=>{
   const head=title=>'<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+' — ФЕНКА</title><link rel="stylesheet" href="/shared/site-shell.css"><link rel="stylesheet" href="/shared/news.css"></head><body>';
   const tail='<script src="/shared/site-shell.js"></script></body></html>';
   const featuredHtml='<article class="news-featured"><div class="news-featured__visual">'+(featured.image?'<img src="'+esc(featured.image)+'" alt="" decoding="async">':'')+'</div><div class="news-featured__copy"><span class="news-date">'+esc(featured.displayDate)+'</span><h2>'+esc(featured.title)+'</h2><p>'+esc(featured.excerpt)+'</p><a class="news-more-link" href="'+featured.internalUrl+'">Читать новость →</a></div></article>';
-  const clientData=items.slice(1).map(({title,excerpt,image,year,date,internalUrl,displayDate})=>({title,excerpt,image,year,date,internalUrl,displayDate}));
+  const clientData=items.map(({title,excerpt,image,year,date,internalUrl,displayDate})=>({title,excerpt,image,year,date,internalUrl,displayDate}));
   const years=[...new Set(items.map(x=>x.year))].sort((a,b)=>b-a);
   const dataDir=path.join(dist,'news','data');fs.mkdirSync(dataDir,{recursive:true});
   fs.writeFileSync(path.join(dataDir,'regions.json'),JSON.stringify(require('../site/region-news.cjs').buildRegionNews(items)));

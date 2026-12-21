@@ -22,9 +22,9 @@ test('published institutional pages omit internal publishing notes',()=>{
   }
 });
 
-test('privacy page keeps the legal text but removes legacy source controls',()=>{
+test('privacy page explains current processing and removes legacy source controls',()=>{
   const html=read('privacy');
-  assert.match(html,/<ol>/);
+  assert.match(html,/FormSubmit/);
   assert.match(html,/Согласие на обработку персональных данных/);
   assert.doesNotMatch(html,/Источник: прежняя версия сайта ФЕНКА/);
   assert.doesNotMatch(html,/Открыть исходную страницу/);
