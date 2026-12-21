@@ -184,5 +184,6 @@ process.nextTick(()=>{
   html=replaceRequired(html,'<div class="region-card__person">${portrait(r,\'small\')}<div><span>${r.leader?r.leader:\'Данные руководителя уточняются\'}</span></div></div>','${leadershipCompact(r)}');
   html=html.replaceAll("(r.name+' '+r.organization+' '+r.leader).toLowerCase()","regionSearchText(r).toLowerCase()");
   html=replaceRequired(html,"document.querySelector('#detailLeader').textContent=region.leader||'Данные уточняются';document.querySelector('#detailRole').textContent=region.role||'Руководитель регионального отделения';const fields=",`const people=leadersFor(region);document.querySelector('#detailLeader').innerHTML=leadershipDetail(region);document.querySelector('#detailLeadershipPreview').classList.toggle('is-multiple',people.length>1);document.querySelector('#detailLeaderPhoto').hidden=people.length>1;document.querySelector('#detailLeaderPhoto').innerHTML=people.length>1?'':portrait(region,'large');const fields=`);
+  html=require('../site/region-directory.cjs').enhanceRegionDirectory(html);
   fs.writeFileSync(page,html);
 });
